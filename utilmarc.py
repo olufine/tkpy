@@ -9,7 +9,7 @@
 from io import StringIO
 import pymarc
 from pymarc import Record, marcxml, Field, Subfield, Indicators,   XMLWriter
-
+import random
 #local modules
 import os
 import sys
@@ -24,11 +24,11 @@ import pdb
 import traceback
 
 
-# In[8]:
+# In[1]:
 
 
 def unionRecords(*recordSets, form=0):
-    #returns a dict (if form=0) or list of all unique records in recordSets (unique accordin to MMSId (fld 001))
+    #returns a dict (if form=0) or list of all unique records in recordSets (unique according to MMSId (fld 001))
     #Assumes that each recordset contains only unique records
     total=dict()
     for recs in recordSets:
@@ -279,7 +279,7 @@ def mergeFields (targetf, sourcef, sortfunc=None):
 # In[3]:
 
 
-#***ISBN handling: Normalization and convertion to long number
+#***ISBN handling: Normalization, convertion to long number and conversion of raw sbn dift to dict with lon normalized dict
 
 def removeSep(s, sep='-'):
     return ''.join(list(map(lambda x: x.strip(), s.split(sep))))
@@ -309,7 +309,23 @@ def isbnConvert10to13(isbn, sep='-'):
         #ktrl er tallet som må til for å få summen chsm til multiplum av 10
         ktrl=0 if (chsm % 10) == 0  else 10-(chsm % 10)
         i+=str(ktrl)
-    return i       
+    return i
+
+def normISBNdict(isbndict):
+    #Returns a normalized version of isbndict
+    #isbndict is a mapping from raw isbns to a list of records
+    #the isbn are normalized to 13 digit isbns with no separators
+    #to be used as keys in the resulting dict
+    normdict=dict()
+    for k in isbndict.keys():
+        nkey=isbnConvert10to13(k)
+        if nkey is not None:
+            if nkey in normdict.keys():
+                normdict[nkey].extend(isbndict[k])
+            else:
+                normdict[nkey]=isbndict[k]
+            normdict[nkey]=list(set(normdict[nkey]))
+    return normdict    
 
 
 # In[4]:
@@ -342,7 +358,7 @@ def getPlaceIn773d(record):
         pl=pf[0].get_subfields('d')    #place, publisher and date
         if pl!=[]:
             plname=pl[0].split(':')[0].strip()
-            #partion baset on comma: Only if some elements are numbers. Else the case may be e.g. Boston, Mass. which should be left unchanged
+            #partion based on comma: Only if some elements are numbers. Else the case may be e.g. Boston, Mass. which should be left unchanged
             comps=plname.split(',')
             #guesswork, but if digits, the second part is likely a year
             if len(comps)>1: 
@@ -351,4 +367,43 @@ def getPlaceIn773d(record):
                 else:
                     plname=comps[0]+', '+comps[1]
     return plname.strip()
+
+
+# In[ ]:
+
+
+#Felt og delfelt
+def copyField(field):
+    #Returns a new field which is exactluy like field
+    #Note: If field.subfields is assigned directly to the new field.subfields, the subfield property
+    #      will  point to the same Named tuples ==> any changes in the copyy will affect the original
+    subfieldList=[]
+    for sf in field.subfields: 
+        subfieldList.append(Subfield(sf[0], sf[1]))
+    return Field(tag=field.tag, indicators= Indicators(field.indicator1, field.indicator2), subfields=subfieldList)
+
+def deleteAll(field, subfieldTag):
+    #Removes all occurrences of subfieldTag in field
+    dtag=field.delete_subfield(subfieldTag)
+    while dtag is not None:
+        dtag=field.delete_subfield(subfieldTag)
+
+
+# In[ ]:
+
+
+#Utvalg av testrecords
+def testrecords(records, k, fieldtags=[]):
+    #Returns a list of k records from records, randomly selected
+    #If fieldtags==[], the records are sampled from the whole list records
+    #If a list of fieldtags are given, the sample is extracted from the union of all records in which any of the fieldtags occur
+    baseSeq=[]
+    if fieldtags==[]:
+        baseSeq=records
+    else:      
+        for tg in fieldtags:
+            baseSeq.extend(selectAssigned(records, tg))
+        baseSeq=list(set(baseSeq))    #Fjern dubletter
+    smpl=random.sample(baseSeq,k) if k<=len(baseSeq) else baseSeq
+    return smpl
 
