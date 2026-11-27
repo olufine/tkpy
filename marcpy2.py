@@ -392,14 +392,15 @@ def indexRecords2ByControlField(records, fieldtag, slice=None, leadertag='000'):
 
 #Indeksering etter flere felt og subfelt
 
-def indexRecords4(records, keySpec, sep='$'):
+def indexRecords4(records, keySpec, sep1='$', sep2='£'):
+    #Updated 16.11.2026 to accomodate choice of separators
     #keySpec is a dict specifying the indexing criterium: fieldtags as keys, subfieldtags as values
     #Ex: {'100':['a', 'd'], '245':['a']}
     #Return a dict with value of fieldtag+subfieldtags in keySpec as key, and the list of matching records as value
     #Like indexRecords2 but allowing for a combination of fields to be used as keys, not just one type
     indx=dict()
     for rec in records:
-        rkeys=indexKeys(rec, keySpec)
+        rkeys=indexKeys(rec, keySpec, fsep=sep1, sfsep=sep2)
         for rkey in rkeys:
             if rkey != '':
                 if rkey in indx.keys():
