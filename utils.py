@@ -145,7 +145,7 @@ def transpose(lstlst):
 def modifyString(origstr, newpart, start, fillchar=' '):
     #Returns a new string based on origstr, such that newpart starts at start in the result
     if start < len(origstr)-len(newpart):
-        #newpart is to be inserted in the middle
+        #newpart is to be inserted in the middle (replacing whatever is there before)
         res=origstr[0:start]+newpart+origstr[start+len(newpart):]
     elif start < len(origstr):
         #newpart replaces the end, and possibly extends the string
@@ -178,4 +178,34 @@ def join(tabell, topos, frompos):
 
 def removeSep(s, sep='-'):
     return ''.join(s.strip().split(sep))
+
+def nonfiling(title, l=['En', 'Ein', 'Et', 'Eit',  'Ett', 'The', 'Den', 'De', 'Dei','Das', 'Die', 'Der']):
+    #Antall nonfiling karakterer (som skal inn i indikatorer for tittelfelt)
+    words= title.split()
+    if len (words) > 1 and words[0] in l:
+        return len(words[0])+1
+    else:
+        return 0 
+
+
+# In[15]:
+
+
+import unicodedata
+def plainstr(strng, esc=['æ', 'ø', 'Æ', 'Ø', 'ł' ]):
+    #Uses to_ascii to convert dcomposable characters to ascii, and leaves 
+    #Leaves esc characters alone
+    res=''
+    for c in strng:
+        if c in esc:
+            res+=c
+        else:
+            res+=to_ascii(c)
+    return res
+
+def to_ascii(text: str):
+    #Converts unicode strings to plain strings. 
+    #Exception: Not decomposable strings like æ and ø
+    normalized = unicodedata.normalize("NFKD", text)
+    return normalized.encode("ascii", "ignore").decode("ascii")
 
