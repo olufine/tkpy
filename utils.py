@@ -188,24 +188,37 @@ def nonfiling(title, l=['En', 'Ein', 'Et', 'Eit',  'Ett', 'The', 'Den', 'De', 'D
         return 0 
 
 
-# In[15]:
+# In[44]:
 
 
 import unicodedata
-def plainstr(strng, esc=['æ', 'ø', 'Æ', 'Ø', 'ł' ]):
-    #Uses to_ascii to convert dcomposable characters to ascii, and leaves 
+def plainstr(strng, esc=['æ', 'ø', '£'], 
+             cust={'đ':'d','ł':'l','ß':'ss','ä' : 'æ', 'ö' : 'ø'}):
+    #Uses to_ascii to convert decomposable unicode characters to ascii, and  
     #Leaves esc characters alone
+    #converts  character in cust.keys() according to cust (custom)
+    #Preserves the case of each character in strng
     res=''
     for c in strng:
-        if c in esc:
+        if c.lower() in esc:
             res+=c
+        elif c.lower() in cust.keys():
+            res+=cust[c.lower()]
         else:
             res+=to_ascii(c)
+        if c.isupper():
+            res=res[:-1]+res[-1].upper()
     return res
 
 def to_ascii(text: str):
     #Converts unicode strings to plain strings. 
-    #Exception: Not decomposable strings like æ and ø
-    normalized = unicodedata.normalize("NFKD", text)
-    return normalized.encode("ascii", "ignore").decode("ascii")
+    #Exception: Does not handle non-decomposable characters like æ and ø (returns '')
+    normalized = unicodedata.normalize('NFKD', text)
+    return normalized.encode('ascii', 'ignore').decode('ascii')
+
+
+# In[ ]:
+
+
+
 
